@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "MyEditor",
+    "slug": "myeditor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "myeditor",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07070C",
+    "android": {
+      "package": "com.myeditor",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0B14",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Poppins-Regular.ttf",
+            "./assets/fonts/Poppins-Medium.ttf",
+            "./assets/fonts/Poppins-SemiBold.ttf",
+            "./assets/fonts/Poppins-Bold.ttf",
+            "./assets/fonts/Poppins-ExtraBold.ttf",
+            "./assets/fonts/Poppins-Black.ttf",
+            "./assets/fonts/Anton-Regular.ttf",
+            "./assets/fonts/BebasNeue-Regular.ttf",
+            "./assets/fonts/Pacifico-Regular.ttf",
+            "./assets/fonts/Bangers-Regular.ttf",
+            "./assets/fonts/Hind-Bold.ttf",
+            "./assets/fonts/PermanentMarker-Regular.ttf",
+            "./assets/fonts/Lobster-Regular.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-system-ui"
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
