@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, padding: 20 },
   handle: { position: 'absolute', borderWidth: 1.5, borderColor: '#fff', borderStyle: 'dashed', borderRadius: 6 },
   handleDot: { position: 'absolute', right: -10, bottom: -10, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  wm: { position: 'absolute', borderWidth: 2, borderColor: colors.cyan, backgroundColor: 'rgba(34,211,238,0.18)', borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  wm: { position: 'absolute', borderWidth: 2, borderColor: colors.cyan, backgroundColor: 'rgba(13,148,136,0.2)', borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
   wmLabel: { fontSize: 9, color: '#fff', fontWeight: '700' },
   wmResize: { position: 'absolute', right: -8, bottom: -8, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.cyan },
 });

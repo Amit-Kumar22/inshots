@@ -57,7 +57,7 @@ export function SliderRow({ label, value, min, max, step = 0.01, onChange, forma
         onSlidingComplete={onDone}
         minimumTrackTintColor={colors.primary}
         maximumTrackTintColor={colors.surface3}
-        thumbTintColor="#fff"
+        thumbTintColor={colors.primary}
       />
     </View>
   );
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
   segLabel: { fontFamily: font.semibold, fontSize: 12.5, color: colors.textDim },
   sliderRow: { marginTop: 6 },
   sliderHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
-  swatchActive: { borderColor: '#fff', transform: [{ scale: 1.12 }] },
+  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.border },
+  swatchActive: { borderColor: colors.primary, transform: [{ scale: 1.12 }] },
   none: { backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   noneLine: { width: 22, height: 2, backgroundColor: colors.danger, transform: [{ rotate: '45deg' }] },
 });

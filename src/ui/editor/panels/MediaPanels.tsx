@@ -167,7 +167,7 @@ export function SfxPanel({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emoji: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 },
-  rec: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(255,255,255,0.15)' },
+  rec: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(220,38,38,0.2)' },
   recOn: { backgroundColor: '#B91C1C', borderColor: colors.danger },
   sfxGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   sfx: { width: '30.5%', paddingVertical: 14, alignItems: 'center', gap: 6, borderRadius: radius.md, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },

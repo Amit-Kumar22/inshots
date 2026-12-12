@@ -28,7 +28,17 @@ export type Transition = { type: TransitionType; duration: number; sfx: SfxName 
 
 export type Keyframe = { t: number; scale: number; x: number; y: number; rotation: number };
 
-export type Adjust = { brightness: number; contrast: number; saturation: number; warmth: number; vignette: number };
+export type Adjust = {
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  warmth: number;
+  vignette: number;
+  /** Enhance (0..1, 0 = off). Optional so older drafts still load. */
+  sharpen?: number;
+  denoise?: number;
+  hdr?: number;
+};
 
 export type WatermarkMode = 'blur' | 'fill' | 'crop';
 export type Watermark = { rect: Rect01; mode: WatermarkMode };
@@ -54,6 +64,8 @@ export type VideoItem = {
   flipH: boolean;
   flipV: boolean;
   transitionOut: Transition | null;
+  /** Intro at the very start of the video. Only used on the first clip. */
+  transitionIn?: Transition | null;
   keyframes: Keyframe[];
   watermark: Watermark | null;
 };

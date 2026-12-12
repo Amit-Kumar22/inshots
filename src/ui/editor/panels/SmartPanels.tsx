@@ -229,7 +229,7 @@ export function SmartAudioPanel({ onClose }: P) {
 }
 
 const styles = StyleSheet.create({
-  warn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, padding: 10, borderRadius: radius.md, backgroundColor: 'rgba(245,158,11,0.1)' },
+  warn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, padding: 10, borderRadius: radius.md, backgroundColor: 'rgba(217,119,6,0.1)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { width: '30.5%', paddingVertical: 14, alignItems: 'center', gap: 6, borderRadius: radius.md, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
   tileLabel: { fontFamily: font.semibold, fontSize: 11.5, color: colors.text },

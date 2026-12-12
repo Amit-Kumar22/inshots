@@ -157,7 +157,7 @@ class EditorEngineModule : Module() {
         runner.start(json, ExportOptions(720, 1280, 30, 2_000_000, "captions_audio", audioOnly = true))
       } catch (e: Exception) {
         audioRunner = null
-        promise.reject("E_AUDIO", e.message ?: "Audio extraction failed", e)
+        promise.reject("E_AUDIO", "Audio extraction failed: ${e.message ?: e.javaClass.simpleName}", e)
       }
     }.runOnQueue(Queues.MAIN)
 

@@ -4,8 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { useEditor } from '../../../state/editorStore';
-import { clipDuration } from '../../../state/project';
+import { useEditor, withTracks } from '../../../state/editorStore';
+import { clipDuration, videos } from '../../../state/project';
 import { getWatermarkPresets, saveWatermarkPreset } from '../../../state/storage';
 import type { Adjust, Keyframe, SfxName, TransitionType, VideoItem, WatermarkMode } from '../../../state/types';
 import { colors, font, formatTime, radius } from '../../../theme';
@@ -18,6 +18,7 @@ import { toast } from '../../components/Toast';
 import { useSelectedVideo } from './useSelected';
 
 type P = { onClose: () => void };
+const NO_CLIPS: VideoItem[] = [];
 
 function useClip() {
   const v = useSelectedVideo();
@@ -59,7 +60,7 @@ export function VolumePanel({ onClose }: P) {
 
 const FILTERS = ['none', 'vivid', 'warm', 'cool', 'cinematic', 'sweet', 'sunset', 'emerald', 'vintage', 'fade', 'drama', 'mono', 'noir'];
 const FILTER_TINT: Record<string, string> = {
-  none: '#3A3A55', vivid: '#FF3D7F', warm: '#FF9F1C', cool: '#22D3EE', cinematic: '#0EA5E9', sweet: '#FF6FB5', sunset: '#F97316',
+  none: '#B9D3C2', vivid: '#FF3D7F', warm: '#FF9F1C', cool: '#22D3EE', cinematic: '#0EA5E9', sweet: '#FF6FB5', sunset: '#F97316',
   emerald: '#10B981', vintage: '#A16207', fade: '#94A3B8', drama: '#7C3AED', mono: '#9CA3AF', noir: '#111827',
 };
 
@@ -92,7 +93,7 @@ export function FilterPanel({ onClose, applyAll }: P & { applyAll: (patch: Parti
           <SliderRow label="Saturation" value={v.adjust.saturation} min={-1} max={1} onChange={(x) => adj('saturation', x)} />
           <SliderRow label="Warmth" value={v.adjust.warmth} min={-1} max={1} onChange={(x) => adj('warmth', x)} />
           <SliderRow label="Vignette" value={v.adjust.vignette} min={0} max={1} onChange={(x) => adj('vignette', x)} />
-          <GhostButton label="Reset" icon="restore" onPress={() => up({ adjust: { brightness: 0, contrast: 0, saturation: 0, warmth: 0, vignette: 0 } })} style={{ marginTop: 10 }} />
+          <GhostButton label="Reset" icon="restore" onPress={() => up({ adjust: { ...v.adjust, brightness: 0, contrast: 0, saturation: 0, warmth: 0, vignette: 0 } })} style={{ marginTop: 10 }} />
         </>
       )}
     </Panel>
@@ -158,25 +159,46 @@ const TRANSITIONS: { v: TransitionType; label: string; icon: React.ComponentProp
 
 export function TransitionPanel({ onClose, applyAll }: P & { applyAll: (patch: Partial<VideoItem>) => void }) {
   const { v, up } = useClip();
+  const clips = useEditor((s) => (s.project ? videos(s.project) : NO_CLIPS));
+  const index = v ? clips.findIndex((c) => c.id === v.id) : -1;
+  const isFirst = index === 0;
+  const isLast = index === clips.length - 1;
+  // First clip: choose between the intro (start of video) and the transition after it.
+  const [side, setSide] = useState<'in' | 'out'>('out');
   if (!v) return null;
-  const t = v.transitionOut ?? { type: 'none' as TransitionType, duration: 400, sfx: null as SfxName | null };
+  const editIn = isFirst && side === 'in';
+  const cur = editIn ? v.transitionIn : v.transitionOut;
+  const t = cur ?? { type: 'none' as TransitionType, duration: 400, sfx: null as SfxName | null };
   const set = (patch: Partial<typeof t>) => {
     const next = { ...t, ...patch };
-    up({ transitionOut: next.type === 'none' ? null : next });
+    const value = next.type === 'none' ? null : next;
+    up(editIn ? { transitionIn: value } : { transitionOut: value });
   };
+  const title = editIn ? 'Intro (video start)' : isLast ? 'Outro (video end)' : 'Transition (after this clip)';
   return (
-    <Panel title="Transition (after this clip)" onClose={onClose} right={<Chip label="Apply to all" onPress={() => { applyAll({ transitionOut: v.transitionOut }); toast.success('Applied to all cuts'); }} />}>
+    <Panel
+      title={title}
+      onClose={onClose}
+      right={editIn ? undefined : <Chip label="Apply to all" onPress={() => { applyAll({ transitionOut: v.transitionOut }); toast.success('Applied to all clips'); }} />}
+    >
+      {isFirst && (
+        <Segmented
+          options={[{ value: 'in', label: 'Intro (start)' }, { value: 'out', label: isLast ? 'Outro (end)' : 'After this clip' }]}
+          value={side}
+          onChange={setSide}
+        />
+      )}
       <View style={styles.filters}>
         {TRANSITIONS.map((x) => (
           <PressableScale key={x.v} onPress={() => set({ type: x.v, sfx: t.sfx ?? (x.v === 'none' ? null : 'whoosh') })} style={[styles.filter, t.type === x.v && styles.filterOn]}>
-            <MaterialCommunityIcons name={x.icon} size={22} color={t.type === x.v ? '#fff' : colors.textDim} />
+            <MaterialCommunityIcons name={x.icon} size={22} color={t.type === x.v ? colors.primaryDeep : colors.textDim} />
             <AppText style={styles.filterLabel}>{x.label}</AppText>
           </PressableScale>
         ))}
       </View>
       {t.type !== 'none' && (
         <>
-          <SliderRow label="Duration" value={t.duration} min={200} max={1000} step={50} onChange={(d) => set({ duration: d })} format={(d) => `${Math.round(d)} ms`} />
+          <SliderRow label="Duration" value={t.duration} min={200} max={1500} step={50} onChange={(d) => set({ duration: d })} format={(d) => `${Math.round(d)} ms`} />
           <Label>Sound</Label>
           <ChipRow>
             {([null, 'whoosh', 'swish', 'pop', 'boom'] as (SfxName | null)[]).map((s) => (
@@ -185,6 +207,81 @@ export function TransitionPanel({ onClose, applyAll }: P & { applyAll: (patch: P
           </ChipRow>
         </>
       )}
+    </Panel>
+  );
+}
+
+/**
+ * Motion presets ("Animation"): ready-made keyframes so a still photo (or any clip) moves.
+ * x / y are fractions of the canvas, scale 1 = normal. Stays editable in the Keyframe panel.
+ */
+const MOTIONS: { id: string; label: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name']; kf: (d: number) => Keyframe[] }[] = [
+  { id: 'none', label: 'None', icon: 'close', kf: () => [] },
+  { id: 'zoom_in', label: 'Zoom in', icon: 'magnify-plus-outline', kf: (d) => [k(0, 1), k(d, 1.3)] },
+  { id: 'zoom_out', label: 'Zoom out', icon: 'magnify-minus-outline', kf: (d) => [k(0, 1.3), k(d, 1)] },
+  { id: 'pan_left', label: 'Pan left', icon: 'arrow-left', kf: (d) => [k(0, 1.25, 0.08), k(d, 1.25, -0.08)] },
+  { id: 'pan_right', label: 'Pan right', icon: 'arrow-right', kf: (d) => [k(0, 1.25, -0.08), k(d, 1.25, 0.08)] },
+  { id: 'pan_up', label: 'Pan up', icon: 'arrow-up', kf: (d) => [k(0, 1.25, 0, 0.08), k(d, 1.25, 0, -0.08)] },
+  { id: 'pan_down', label: 'Pan down', icon: 'arrow-down', kf: (d) => [k(0, 1.25, 0, -0.08), k(d, 1.25, 0, 0.08)] },
+  { id: 'rotate_in', label: 'Rotate in', icon: 'rotate-right', kf: (d) => [k(0, 1.35, 0, 0, -8), k(Math.min(d, 900), 1.08, 0, 0, 0), k(d, 1.12)] },
+  { id: 'punch', label: 'Punch in', icon: 'flash', kf: (d) => [k(0, 1.4), k(Math.min(d, 350), 1.05), k(d, 1.15)] },
+  { id: 'pulse', label: 'Pulse', icon: 'heart-pulse', kf: (d) => Array.from({ length: Math.max(2, Math.floor(d / 600) + 1) }, (_, i) => k(Math.min(d, i * 600), i % 2 ? 1.12 : 1)) },
+  { id: 'drift', label: 'Drift', icon: 'weather-windy', kf: (d) => [k(0, 1.2, -0.04, 0.03, -2), k(d / 2, 1.25, 0.03, -0.02, 1), k(d, 1.2, 0.05, 0.03, 2)] },
+];
+function k(t: number, scale: number, x = 0, y = 0, rotation = 0): Keyframe {
+  return { t: Math.round(t), scale, x, y, rotation };
+}
+
+export function MotionPanel({ onClose }: P) {
+  const { v, up } = useClip();
+  const [picked, setPicked] = useState('none');
+  if (!v) return null;
+  const d = clipDuration(v);
+  return (
+    <Panel title="Animation" onClose={onClose}>
+      <AppText variant="caption">Photo ya clip ko move karata hai (zoom, pan, rotate). Fine-tune it later in Keyframe.</AppText>
+      <View style={styles.filters}>
+        {MOTIONS.map((m) => (
+          <PressableScale key={m.id} onPress={() => { setPicked(m.id); up({ keyframes: m.kf(d) }); }} style={[styles.filter, picked === m.id && styles.filterOn]}>
+            <MaterialCommunityIcons name={m.icon} size={22} color={picked === m.id ? colors.primaryDeep : colors.textDim} />
+            <AppText style={styles.filterLabel}>{m.label}</AppText>
+          </PressableScale>
+        ))}
+      </View>
+    </Panel>
+  );
+}
+
+/** Values the "Auto enhance" button sets: noticeable but still natural. */
+const AUTO_ENHANCE = { sharpen: 0.35, denoise: 0.25, hdr: 0.4, contrast: 0.06, saturation: 0.08 };
+
+/**
+ * Enhance: sharpen, denoise and "HDR look" for blurry / dull clips and photos.
+ * Runs in the same GPU shader as filters, so preview == export and it is instant.
+ */
+export function EnhancePanel({ onClose }: P) {
+  const { v, up } = useClip();
+  if (!v) return null;
+  const a = v.adjust;
+  const set = (patch: Partial<Adjust>, key?: string) => up({ adjust: { ...a, ...patch } }, key);
+  const on = (a.sharpen ?? 0) + (a.denoise ?? 0) + (a.hdr ?? 0) > 0;
+  const applyAll = () => {
+    const pick = { sharpen: a.sharpen ?? 0, denoise: a.denoise ?? 0, hdr: a.hdr ?? 0 };
+    useEditor.getState().commit((p) => withTracks(p, { v: videos(p).map((c) => ({ ...c, adjust: { ...c.adjust, ...pick } })) }));
+    toast.success('Enhance applied to all clips');
+  };
+  return (
+    <Panel title="Enhance" onClose={onClose} right={<Chip label="Apply to all" onPress={applyAll} />}>
+      <View style={styles.row}>
+        <GradientButton label="Auto enhance" icon="auto-fix" small onPress={() => { set({ ...AUTO_ENHANCE }); toast.success('Auto enhance on'); }} style={{ flex: 1 }} />
+        <GhostButton label="Off" icon="close" onPress={() => set({ sharpen: 0, denoise: 0, hdr: 0 })} style={{ flex: 1 }} />
+      </View>
+      <SliderRow label="Sharpen (blur kam)" value={a.sharpen ?? 0} min={0} max={1} onChange={(x) => set({ sharpen: x }, 'enh:sharpen')} format={(x) => `${Math.round(x * 100)}`} />
+      <SliderRow label="Denoise (grains kam)" value={a.denoise ?? 0} min={0} max={1} onChange={(x) => set({ denoise: x }, 'enh:denoise')} format={(x) => `${Math.round(x * 100)}`} />
+      <SliderRow label="HDR look" value={a.hdr ?? 0} min={0} max={1} onChange={(x) => set({ hdr: x }, 'enh:hdr')} format={(x) => `${Math.round(x * 100)}`} />
+      <AppText variant="caption" style={{ marginTop: 6 }}>
+        {on ? 'Enhance on. Preview me jaisa dikhe, export me bhi waisa hi aayega.' : 'Tip: dhundhli ya dull video/photo ke liye "Auto enhance" dabayein.'}
+      </AppText>
     </Panel>
   );
 }
@@ -278,7 +375,7 @@ const styles = StyleSheet.create({
     width: 74, paddingVertical: 10, alignItems: 'center', gap: 6, borderRadius: radius.md,
     backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border,
   },
-  filterOn: { borderColor: colors.primary, backgroundColor: 'rgba(139,92,246,0.22)' },
+  filterOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   filterSwatch: { width: 30, height: 30, borderRadius: 8 },
   filterLabel: { fontFamily: font.medium, fontSize: 10.5, color: colors.textDim, textTransform: 'capitalize' },
   input: {

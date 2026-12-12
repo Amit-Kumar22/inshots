@@ -18,7 +18,7 @@ export function Filmstrip({ src, trimIn, trimOut, width, height }: { src: string
     <View style={[styles.row, { width, height }]}>
       {Array.from({ length: count }).map((_, i) => (
         uris[i] ? <Image key={i} source={{ uri: uris[i] }} style={{ width: width / count, height }} resizeMode="cover" fadeDuration={0} />
-          : <View key={i} style={{ width: width / count, height, backgroundColor: i % 2 ? '#22223a' : '#1d1d33' }} />
+          : <View key={i} style={{ width: width / count, height, backgroundColor: i % 2 ? '#DCEDE2' : '#CFE6D7' }} />
       ))}
     </View>
   );

@@ -32,6 +32,10 @@ data class Adjust(
   val saturation: Float, // -1..1
   val warmth: Float, // -1..1
   val vignette: Float, // 0..1
+  // "Enhance" (basic quality, done in the shader): all 0..1, 0 = off.
+  val sharpen: Float = 0f,
+  val denoise: Float = 0f,
+  val hdr: Float = 0f,
 )
 
 data class Watermark(val rect: Rect01, val mode: String) // mode: blur | fill | crop
@@ -54,6 +58,8 @@ data class VideoClip(
   val flipH: Boolean,
   val flipV: Boolean,
   val transitionOut: Transition?,
+  /** Only used on the FIRST clip: an intro at the very start of the video. */
+  val transitionIn: Transition?,
   val keyframes: List<Keyframe>,
   val watermark: Watermark?,
 ) {
@@ -196,9 +202,13 @@ private object ProjectParser {
   private fun str(o: JSONObject, key: String): String? =
     if (o.isNull(key) || !o.has(key)) null else o.optString(key).ifEmpty { null }
 
+  private fun transition(t: JSONObject?): Transition? {
+    val type = t?.optString("type", "none") ?: return null
+    return if (type == "none") null else Transition(type, t.optLong("duration", 400), str(t, "sfx"))
+  }
+
   private fun video(o: JSONObject): VideoClip {
     val a = o.optJSONObject("adjust") ?: JSONObject()
-    val tr = o.optJSONObject("transitionOut")
     val wm = o.optJSONObject("watermark")
     val kfs = o.optJSONArray("keyframes") ?: JSONArray()
     return VideoClip(
@@ -219,15 +229,16 @@ private object ProjectParser {
         a.optDouble("saturation", 0.0).toFloat(),
         a.optDouble("warmth", 0.0).toFloat(),
         a.optDouble("vignette", 0.0).toFloat(),
+        a.optDouble("sharpen", 0.0).toFloat().coerceIn(0f, 1f),
+        a.optDouble("denoise", 0.0).toFloat().coerceIn(0f, 1f),
+        a.optDouble("hdr", 0.0).toFloat().coerceIn(0f, 1f),
       ),
       crop = rect(o.optJSONObject("crop")),
       rotation = ((o.optInt("rotation", 0) % 360) + 360) % 360,
       flipH = o.optBoolean("flipH", false),
       flipV = o.optBoolean("flipV", false),
-      transitionOut = tr?.let {
-        val type = it.optString("type", "none")
-        if (type == "none") null else Transition(type, it.optLong("duration", 400), str(it, "sfx"))
-      },
+      transitionOut = transition(o.optJSONObject("transitionOut")),
+      transitionIn = transition(o.optJSONObject("transitionIn")),
       keyframes = (0 until kfs.length()).map { k ->
         val kf = kfs.getJSONObject(k)
         Keyframe(

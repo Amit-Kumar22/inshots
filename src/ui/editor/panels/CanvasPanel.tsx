@@ -26,8 +26,8 @@ export function CanvasPanel({ onClose }: { onClose: () => void }) {
           const active = canvas.ratio === r;
           return (
             <PressableScale key={r} onPress={() => commit((p) => ({ ...p, canvas: canvasFor(r, p.canvas) }))} style={[styles.ratio, active && styles.ratioActive]}>
-              <View style={[styles.ratioBox, { width: w * k, height: h * k }, active && { borderColor: '#fff' }]} />
-              <AppText style={[styles.ratioLabel, active && { color: '#fff' }]}>{r}</AppText>
+              <View style={[styles.ratioBox, { width: w * k, height: h * k }, active && { borderColor: colors.primaryDeep }]} />
+              <AppText style={[styles.ratioLabel, active && { color: colors.primaryDeep }]}>{r}</AppText>
               <AppText style={styles.ratioSub}>{RATIOS[r].label}</AppText>
             </PressableScale>
           );
@@ -58,7 +58,7 @@ export function CanvasPanel({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   ratios: { flexDirection: 'row', gap: 10 },
   ratio: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
-  ratioActive: { borderColor: colors.primary, backgroundColor: 'rgba(139,92,246,0.18)' },
+  ratioActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   ratioBox: { borderWidth: 2, borderColor: colors.muted, borderRadius: 4, marginBottom: 6 },
   ratioLabel: { fontFamily: font.bold, fontSize: 13, color: colors.textDim },
   ratioSub: { fontFamily: font.regular, fontSize: 10, color: colors.muted },

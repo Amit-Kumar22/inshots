@@ -63,7 +63,7 @@ class ExportService : Service() {
       runner!!.start(job.projectJson, job.options)
     } catch (e: Exception) {
       Log.e(TAG, "Export could not start", e)
-      ExportManager.listener?.invoke("onExportError", mapOf("message" to (e.message ?: "Export failed to start")))
+      ExportManager.listener?.invoke("onExportError", mapOf("message" to "Export failed to start: ${e.message ?: e.javaClass.simpleName}"))
       stopSelfCompat()
     }
     return START_NOT_STICKY
@@ -76,7 +76,7 @@ class ExportService : Service() {
       ExportManager.listener?.invoke("onExportDone", mapOf("uri" to uri.toString(), "sizeBytes" to size.toDouble()))
     } catch (e: Exception) {
       Log.e(TAG, "Saving to gallery failed", e)
-      ExportManager.listener?.invoke("onExportError", mapOf("message" to "Saved file but gallery copy failed: ${e.message}"))
+      ExportManager.listener?.invoke("onExportError", mapOf("message" to "Video was made but saving to gallery failed: ${e.message ?: e.javaClass.simpleName}"))
     }
     stopSelfCompat()
   }

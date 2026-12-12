@@ -100,7 +100,7 @@ object PreviewController {
       emit?.invoke("onPreviewPosition", mapOf("positionMs" to pos.toDouble(), "playing" to wasPlaying))
     } catch (e: Exception) {
       Log.e(TAG, "load failed", e)
-      emit?.invoke("onEngineError", mapOf("where" to "preview", "message" to (e.message ?: "Could not build preview")))
+      emit?.invoke("onEngineError", mapOf("where" to "preview", "message" to "Could not build preview: ${e.message ?: e.javaClass.simpleName}"))
     }
   }
 

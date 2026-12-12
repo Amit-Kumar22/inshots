@@ -16,7 +16,7 @@ import { AppText } from '../../ui/components/AppText';
 import { GradientButton, IconButton } from '../../ui/components/Buttons';
 import { toast } from '../../ui/components/Toast';
 import { CanvasPanel } from '../../ui/editor/panels/CanvasPanel';
-import { CropPanel, FilterPanel, KeyframePanel, SpeedPanel, TransitionPanel, VolumePanel, WatermarkPanel } from '../../ui/editor/panels/ClipPanels';
+import { CropPanel, EnhancePanel, FilterPanel, KeyframePanel, MotionPanel, SpeedPanel, TransitionPanel, VolumePanel, WatermarkPanel } from '../../ui/editor/panels/ClipPanels';
 import { AudioPanel, SfxPanel, StickerPanel, VoicePanel } from '../../ui/editor/panels/MediaPanels';
 import { CaptionsPanel, EffectsPanel, MyStylePanel, SmartAudioPanel } from '../../ui/editor/panels/SmartPanels';
 import { TextPanel } from '../../ui/editor/panels/TextPanel';
@@ -40,12 +40,16 @@ const MAIN_TOOLS: Tool[] = [
 ];
 
 const CLIP_TOOLS: Tool[] = [
+  { id: 'motion', label: 'Animation', icon: 'motion-play-outline', highlight: true },
+  { id: 'enhance', label: 'Enhance', icon: 'auto-fix' },
+  { id: 'transition', label: 'Transition', icon: 'transition' },
+  { id: 'mute', label: 'Mute', icon: 'volume-off' },
+  { id: 'clipfx', label: 'Effects', icon: 'creation' },
   { id: 'split', label: 'Split', icon: 'content-cut' },
   { id: 'speed', label: 'Speed', icon: 'speedometer' },
   { id: 'volume', label: 'Volume', icon: 'volume-high' },
   { id: 'filter', label: 'Filters', icon: 'palette' },
   { id: 'crop', label: 'Crop', icon: 'crop-rotate' },
-  { id: 'transition', label: 'Transition', icon: 'transition' },
   { id: 'keyframe', label: 'Keyframe', icon: 'rhombus-outline' },
   { id: 'watermark', label: 'Watermark', icon: 'eraser' },
   { id: 'left', label: 'Move ◀', icon: 'arrow-left-bold-box-outline' },
@@ -144,6 +148,21 @@ export default function EditorScreen() {
 
   const total = projectDuration(project);
   const st = useEditor.getState();
+  // Mute / unmute the original sound of the selected clip (photos have no sound).
+  const toggleClipMute = () => {
+    const clip = selection?.kind === 'video' && project ? videos(project).find((c) => c.id === selection.id) : undefined;
+    if (!clip) return;
+    if (clip.type === 'image') return toast('Photo me original audio nahi hota');
+    st.updateVideo(clip.id, { volume: clip.volume === 0 ? 1 : 0 });
+    toast.success(clip.volume === 0 ? 'Clip audio on' : 'Clip audio muted');
+  };
+  // Timeline button: mute / unmute the original sound of ALL clips at once.
+  const toggleMuteAll = () => {
+    const all = project ? videos(project) : [];
+    const anyOn = all.some((c) => c.volume > 0);
+    applyAll({ volume: anyOn ? 0 : 1 });
+    toast.success(anyOn ? 'Original audio muted' : 'Original audio on');
+  };
   const applyAll = (patch: Partial<VideoItem>) => st.commit((p) => withTracks(p, { v: videos(p).map((v) => ({ ...v, ...patch })) }));
 
   const kind = selection?.kind;
@@ -154,6 +173,8 @@ export default function EditorScreen() {
       case 'media': return addMedia();
       case 'text': st.addText(); return setPanel('textedit');
       case 'split': return st.splitAtPlayhead();
+      case 'mute': return toggleClipMute();
+      case 'clipfx': return setPanel('effects');
       case 'duplicate': return st.duplicateSelected();
       case 'delete': setPanel(null); return st.deleteSelected();
       case 'left': return selection && st.moveClip(selection.id, -1);
@@ -191,6 +212,8 @@ export default function EditorScreen() {
       case 'crop': return <CropPanel onClose={close} />;
       case 'transition': return <TransitionPanel onClose={close} applyAll={applyAll} />;
       case 'keyframe': return <KeyframePanel onClose={close} />;
+      case 'motion': return <MotionPanel onClose={close} />;
+      case 'enhance': return <EnhancePanel onClose={close} />;
       case 'watermark': return <WatermarkPanel onClose={close} editing={editingWm} setEditing={setEditingWm} />;
       case 'mystyle': return <MyStylePanel onClose={close} />;
       case 'captions': return <CaptionsPanel onClose={close} />;
@@ -235,7 +258,7 @@ export default function EditorScreen() {
       </View>
 
       <View style={{ flex: 1 }}>
-        <Timeline onAddClip={addMedia} onTransitionPress={(cid) => { st.select({ kind: 'video', id: cid }); setPanel('transition'); }} />
+        <Timeline onAddClip={addMedia} onToggleMuteAll={toggleMuteAll} onTransitionPress={(cid) => { st.select({ kind: 'video', id: cid }); setPanel('transition'); }} />
       </View>
 
       <Toolbar

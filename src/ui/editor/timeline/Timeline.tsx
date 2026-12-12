@@ -36,7 +36,7 @@ function lanes<T extends { timelineStart: number }>(items: T[], len: (x: T) => n
   });
 }
 
-export function Timeline({ onAddClip, onTransitionPress }: { onAddClip: () => void; onTransitionPress: (clipId: string) => void }) {
+export function Timeline({ onAddClip, onTransitionPress, onToggleMuteAll }: { onAddClip: () => void; onTransitionPress: (clipId: string) => void; onToggleMuteAll: () => void }) {
   const { width: screenW } = useWindowDimensions();
   const project = useEditor((s) => s.project)!;
   const playhead = useEditor((s) => s.playhead);
@@ -181,14 +181,14 @@ export function Timeline({ onAddClip, onTransitionPress }: { onAddClip: () => vo
                     style={[styles.transition, { left: pad + px(v.timelineStart + clipDuration(v)) - 12, top: yVideo + VIDEO_H / 2 - 12 }, v.transitionOut && styles.transitionOn]}
                     hitSlop={6}
                   >
-                    <MaterialCommunityIcons name={v.transitionOut ? 'transition' : 'plus'} size={13} color={v.transitionOut ? '#fff' : '#111'} />
+                    <MaterialCommunityIcons name={v.transitionOut ? 'transition' : 'plus'} size={13} color={v.transitionOut ? '#fff' : colors.primaryDeep} />
                   </Pressable>
                 )}
               </View>
             );
           })}
           <Pressable onPress={onAddClip} style={[styles.addClip, { left: pad + px(total) + 8, top: yVideo + 8 }]}>
-            <MaterialCommunityIcons name="plus" size={22} color="#111" />
+            <MaterialCommunityIcons name="plus" size={22} color="#fff" />
           </Pressable>
 
           {/* Text track */}
@@ -307,6 +307,16 @@ export function Timeline({ onAddClip, onTransitionPress }: { onAddClip: () => vo
           ))}
         </ScrollView>
       </GestureDetector>
+      {/* Fixed on the left like InShot: mute / unmute the original sound of every clip. */}
+      {videos(project).length > 0 && (() => {
+        const muted = videos(project).every((c) => c.volume === 0);
+        return (
+          <Pressable onPress={onToggleMuteAll} hitSlop={6} style={[styles.muteAll, { top: yVideo + VIDEO_H / 2 - 24 }, muted && styles.muteAllOn]}>
+            <MaterialCommunityIcons name={muted ? 'volume-off' : 'volume-high'} size={18} color={muted ? '#fff' : colors.primaryDeep} />
+            <AppText style={[styles.muteLabel, muted && { color: '#fff' }]}>{muted ? 'Muted' : 'Mute'}</AppText>
+          </Pressable>
+        );
+      })()}
 
       {/* Fixed centre playhead */}
       <View pointerEvents="none" style={[styles.playhead, { left: pad - 1, height: contentH }]}>
@@ -318,6 +328,12 @@ export function Timeline({ onAddClip, onTransitionPress }: { onAddClip: () => vo
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.bg },
+  muteAll: {
+    position: 'absolute', left: 10, width: 52, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong,
+  },
+  muteAllOn: { backgroundColor: colors.danger, borderColor: colors.danger },
+  muteLabel: { fontFamily: font.semibold, fontSize: 9.5, color: colors.primaryDeep, marginTop: 1 },
   tick: { position: 'absolute', top: 0, height: RULER_H, alignItems: 'flex-start' },
   tickLine: { width: 1, height: 6, backgroundColor: colors.borderStrong },
   tickLabel: { fontFamily: font.medium, fontSize: 9, color: colors.muted, marginLeft: -8, marginTop: 1 },
@@ -327,11 +343,11 @@ const styles = StyleSheet.create({
   badge: { fontFamily: font.bold, fontSize: 9, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 4, borderRadius: 4 },
   kf: { position: 'absolute', top: 2, width: 8, height: 8, backgroundColor: colors.warning, transform: [{ rotate: '45deg' }] },
   transition: {
-    position: 'absolute', width: 24, height: 24, borderRadius: 6, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', width: 24, height: 24, borderRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center',
     zIndex: 10, elevation: 6,
   },
   transitionOn: { backgroundColor: colors.accent },
-  addClip: { position: 'absolute', width: 38, height: 38, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  addClip: { position: 'absolute', width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   textInner: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, flex: 1 },
   itemLabel: { fontFamily: font.semibold, fontSize: 10.5, color: '#fff', flexShrink: 1 },
   audioLabel: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingTop: 2 },

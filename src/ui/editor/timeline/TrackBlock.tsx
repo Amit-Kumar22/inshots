@@ -70,12 +70,12 @@ export function TrackBlock({ left, width, height, top, color, selected, movable,
           <>
             <GestureDetector gesture={trimL}>
               <View style={[styles.handle, styles.handleL]} hitSlop={{ left: 14, right: 6, top: 8, bottom: 8 }}>
-                <MaterialCommunityIcons name="chevron-left" size={16} color="#111" />
+                <MaterialCommunityIcons name="chevron-left" size={16} color="#fff" />
               </View>
             </GestureDetector>
             <GestureDetector gesture={trimR}>
               <View style={[styles.handle, styles.handleR]} hitSlop={{ left: 6, right: 14, top: 8, bottom: 8 }}>
-                <MaterialCommunityIcons name="chevron-right" size={16} color="#111" />
+                <MaterialCommunityIcons name="chevron-right" size={16} color="#fff" />
               </View>
             </GestureDetector>
           </>
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   block: { position: 'absolute', borderRadius: 8, overflow: 'visible' },
   inner: { flex: 1, borderRadius: 8, overflow: 'hidden' },
   selected: { borderWidth: 2, borderColor: colors.playhead, zIndex: 5 },
-  handle: { position: 'absolute', top: -2, bottom: -2, width: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  handle: { position: 'absolute', top: -2, bottom: -2, width: 16, backgroundColor: colors.handle, alignItems: 'center', justifyContent: 'center' },
   handleL: { left: -14, borderTopLeftRadius: 8, borderBottomLeftRadius: 8 },
   handleR: { right: -14, borderTopRightRadius: 8, borderBottomRightRadius: 8 },
 });

@@ -86,10 +86,10 @@ object CompositionFactory {
       if (audioOnly && clip.type == "image") mainBuilder.addGap(clip.timelineDuration * 1000L)
       else mainBuilder.addItem(item)
     }
-    val main = mainBuilder
-      // Photos and muted clips have no audio; this fills them with silence so mixing works.
-      .experimentalSetForceAudioTrack(true)
-      .build()
+    // TRACK_TYPE_AUDIO in trackTypes already makes Media3 output silence for photos and
+    // clips without sound. Do NOT call experimentalSetForceAudioTrack(): with this Builder it
+    // throws an IllegalStateException (no message) in Media3 1.11.
+    val main = mainBuilder.build()
 
     val sequences = mutableListOf(main)
     sequences += buildAudioLanes(context, project)
@@ -100,11 +100,17 @@ object CompositionFactory {
   private fun buildAudioLanes(context: Context, project: Project): List<EditedMediaItemSequence> {
     val total = project.durationMs
     val all = project.audios.toMutableList()
-    project.videoClips.dropLast(1).forEachIndexed { i, clip ->
-      val sfx = clip.transitionOut?.sfx ?: return@forEachIndexed
-      val len = SFX_DURATIONS[sfx] ?: return@forEachIndexed
-      all += AudioClip("tsfx_$i", "sfx", "sfx:$sfx", len, (clip.timelineEnd - 150).coerceAtLeast(0), 0, len, 0.9f, 0, 0)
+    fun addSfx(id: String, sfx: String?, at: Long) {
+      val len = SFX_DURATIONS[sfx ?: return] ?: return
+      all += AudioClip(id, "sfx", "sfx:$sfx", len, at.coerceIn(0, (total - 1).coerceAtLeast(0)), 0, len, 0.9f, 0, 0)
     }
+    val clips = project.videoClips
+    clips.forEachIndexed { i, clip ->
+      val out = clip.transitionOut
+      // Between clips: just before the cut. Outro of the last clip: when it starts.
+      if (out != null) addSfx("tsfx_$i", out.sfx, if (i < clips.lastIndex) clip.timelineEnd - 150 else clip.timelineEnd - out.duration)
+    }
+    clips.firstOrNull()?.transitionIn?.let { addSfx("tsfx_intro", it.sfx, 0) }
     // Greedy lane packing: put each item in the first lane where it doesn't overlap.
     val lanes = mutableListOf<MutableList<AudioClip>>()
     for (a in all.filter { it.timelineStart < total && it.duration > 0 }.sortedBy { it.timelineStart }) {

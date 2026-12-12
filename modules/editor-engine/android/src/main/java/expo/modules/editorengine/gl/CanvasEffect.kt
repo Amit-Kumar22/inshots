@@ -120,6 +120,7 @@ private class CanvasShaderProgram(
       val a = clip.adjust
       GLES20.glUniform4f(u("uAdjust"), a.brightness, a.contrast, a.saturation, a.warmth)
       GLES20.glUniform1f(u("uVignette"), a.vignette)
+      GLES20.glUniform3f(u("uEnhance"), a.sharpen, a.denoise, a.hdr)
       GLES20.glUniform1f(u("uFlash"), frame.flash)
       GLES20.glUniform1f(u("uFade"), frame.fade)
       GLES20.glUniform1f(u("uGlow"), frame.glow)
@@ -201,6 +202,7 @@ private class CanvasShaderProgram(
       uniform mat4 uFilter;
       uniform vec4 uAdjust;
       uniform float uVignette;
+      uniform vec3 uEnhance; // x = sharpen, y = denoise, z = HDR look (all 0..1)
       uniform float uFlash;
       uniform float uFade;
       uniform float uGlow;
@@ -236,6 +238,51 @@ private class CanvasShaderProgram(
         return clamp(col, 0.0, 1.0);
       }
 
+      float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+      // Basic quality enhance on the source picture (before colour grading).
+      // 1) Denoise: light bilateral filter = average of the 8 neighbours, but neighbours with a
+      //    very different brightness (real edges) get a small weight, so edges stay sharp.
+      // 2) Sharpen: unsharp mask = push the pixel away from its blurred version.
+      // 3) HDR look: compare with a wider neighbourhood (local contrast), lift shadows,
+      //    pull back highlights and add vibrance (boosts dull colours more than vivid ones).
+      vec3 enhanced(vec2 c) {
+        vec3 center = texture2D(uTex, srcUv(c)).rgb;
+        vec2 px = 1.0 / max(uContentSize * uScale, vec2(1.0));
+        float lc = luma(center);
+        vec3 sum = center;
+        float wsum = 1.0;
+        vec3 plain = center;
+        for (int i = 0; i < 8; i++) {
+          float a = float(i) * 0.785398;
+          vec2 o = vec2(cos(a), sin(a)) * px * 1.5;
+          vec3 s = texture2D(uTex, srcUv(clamp(c + o, 0.0, 1.0))).rgb;
+          plain += s;
+          float dl = luma(s) - lc;
+          float w = exp(-dl * dl * 180.0);
+          sum += s * w;
+          wsum += w;
+        }
+        plain /= 9.0;
+        vec3 col = mix(center, sum / wsum, uEnhance.y);
+        col += (col - plain) * uEnhance.x * 1.6;
+        if (uEnhance.z > 0.001) {
+          float wide = 0.0;
+          for (int i = 0; i < 8; i++) {
+            float a = float(i) * 0.785398 + 0.39;
+            wide += luma(texture2D(uTex, srcUv(clamp(c + vec2(cos(a), sin(a)) * px * 14.0, 0.0, 1.0))).rgb);
+          }
+          wide /= 8.0;
+          float l = clamp(luma(col), 0.0, 1.0); // pow() needs a value >= 0
+          col += (l - wide) * uEnhance.z * 0.9;                        // local contrast
+          col += uEnhance.z * 0.22 * pow(1.0 - l, 3.0);               // lift shadows
+          col -= uEnhance.z * 0.18 * pow(l, 4.0);                     // recover highlights
+          float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+          col = mix(vec3(luma(col)), col, 1.0 + uEnhance.z * 0.45 * (1.0 - sat)); // vibrance
+        }
+        return clamp(col, 0.0, 1.0);
+      }
+
       vec3 contentAt(vec2 c) {
         if (uSplit > 0.001) {
           vec2 d = vec2(uSplit * 0.012, 0.0);
@@ -244,6 +291,7 @@ private class CanvasShaderProgram(
           float b = texture2D(uTex, srcUv(clamp(c - d, 0.0, 1.0))).b;
           return vec3(r, g, b);
         }
+        if (uEnhance.x + uEnhance.y + uEnhance.z > 0.001) return enhanced(c);
         return texture2D(uTex, srcUv(c)).rgb;
       }
 

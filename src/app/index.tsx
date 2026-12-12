@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   quick: { alignItems: 'center', gap: 6, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   quickLabel: { fontFamily: font.semibold, fontSize: 11, color: colors.textDim },
   features: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: 'rgba(34,211,238,0.08)', borderWidth: 1, borderColor: 'rgba(34,211,238,0.25)' },
+  feature: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: 'rgba(22,163,74,0.25)' },
   featureLabel: { fontFamily: font.medium, fontSize: 11, color: colors.textDim },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 26, marginBottom: 4 },
   empty: { alignItems: 'center', padding: 30, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },

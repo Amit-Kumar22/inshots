@@ -38,8 +38,13 @@ class FrameLook {
 
 class ClipLook(project: Project, private val clipIndex: Int) {
   private val clip: VideoClip = project.videoClips[clipIndex]
-  private val transIn: Transition? = project.videoClips.getOrNull(clipIndex - 1)?.transitionOut
-  private val transOut: Transition? = if (clipIndex < project.videoClips.lastIndex) clip.transitionOut else null
+  // Between two clips each side plays HALF of the transition. The first clip's intro and the
+  // last clip's outro have no partner clip, so they play over their FULL duration.
+  private val isFirst = clipIndex == 0
+  private val isLast = clipIndex == project.videoClips.lastIndex
+  private val transIn: Transition? =
+    if (isFirst) clip.transitionIn else project.videoClips[clipIndex - 1].transitionOut
+  private val transOut: Transition? = clip.transitionOut
   // Only effects that overlap this clip matter.
   private val effects: List<EffectClip> = project.effects.filter {
     it.timelineEnd > clip.timelineStart && it.timelineStart < clip.timelineEnd
@@ -51,11 +56,11 @@ class ClipLook(project: Project, private val clipIndex: Int) {
     val local = (globalMs - clip.timelineStart).coerceIn(0.0, clip.timelineDuration.toDouble())
     applyKeyframes(local, out)
     transIn?.let { t ->
-      val half = t.duration / 2.0
+      val half = if (isFirst) t.duration.toDouble() else t.duration / 2.0
       if (local < half) applyTransition(t.type, 1.0 - local / half, entering = true, out)
     }
     transOut?.let { t ->
-      val half = t.duration / 2.0
+      val half = if (isLast) t.duration.toDouble() else t.duration / 2.0
       val startOut = clip.timelineDuration - half
       if (local > startOut) applyTransition(t.type, (local - startOut) / half, entering = false, out)
     }
